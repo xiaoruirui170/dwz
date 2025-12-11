@@ -1,0 +1,1762 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>数据可视化展示</title>
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            min-height: 100vh;
+            position: relative;
+            overflow-x: hidden;
+            transition: all 0.5s ease;
+        }
+
+        /* 深色主题 - 改为更柔和的深色 */
+        body.dark-theme {
+            background: linear-gradient(135deg, #1e3a1e 0%, #2d4a2d 50%, #1a3a1a 100%);
+            color: #e0f0e0;
+        }
+
+        /* 浅色主题 */
+        body.light-theme {
+            background: linear-gradient(135deg, #f0f0f0 0%, #e8f4f8 50%, #f5f5f5 100%);
+            color: #1a1a2e;
+        }
+
+        /* 黑暗风主题 - 红绿渐变老师可接受版本 */
+        body.darkness-theme {
+            background: linear-gradient(135deg, #2d1b1b 0%, #1f2d1f 50%, #2a1a1a 100%);
+            color: #ffe0e0;
+        }
+
+        /* 善良风主题 */
+        body.kindness-theme {
+            background: linear-gradient(135deg, #ffeaa7 0%, #fab1a0 50%, #74b9ff 100%);
+            color: #2d3436;
+        }
+
+        /* 星空效果 - 仅深色主题显示 */
+        .stars {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 1;
+            opacity: 0;
+            transition: opacity 0.5s ease;
+        }
+
+        body.dark-theme .stars,
+        body.darkness-theme .stars {
+            opacity: 1;
+        }
+
+        .star {
+            position: absolute;
+            width: 2px;
+            height: 2px;
+            background: white;
+            border-radius: 50%;
+            animation: twinkle 3s infinite;
+        }
+
+        body.kindness-theme .star {
+            background: #ff6b6b;
+        }
+
+        body.darkness-theme .star {
+            background: linear-gradient(135deg, #ff3333, #33ff33);
+        }
+
+        @keyframes twinkle {
+            0%, 100% { opacity: 0; }
+            50% { opacity: 1; }
+        }
+
+        /* 云朵效果 - 善良风主题 */
+        .clouds {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 1;
+            opacity: 0;
+            transition: opacity 0.5s ease;
+        }
+
+        body.kindness-theme .clouds {
+            opacity: 0.3;
+        }
+
+        .cloud {
+            position: absolute;
+            width: 100px;
+            height: 40px;
+            background: rgba(255,255,255,0.4);
+            border-radius: 100px;
+            animation: float 20s infinite ease-in-out;
+        }
+
+        .cloud::before,
+        .cloud::after {
+            content: '';
+            position: absolute;
+            background: rgba(255,255,255,0.4);
+            border-radius: 100px;
+        }
+
+        .cloud::before {
+            width: 50px;
+            height: 50px;
+            top: -25px;
+            left: 10px;
+        }
+
+        .cloud::after {
+            width: 60px;
+            height: 40px;
+            top: -15px;
+            right: 10px;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateX(-100px) translateY(0); }
+            50% { transform: translateX(calc(100vw + 100px)) translateY(-20px); }
+        }
+
+        /* 头部区域 */
+        .header {
+            background: rgba(0,0,0,0.3);
+            backdrop-filter: blur(15px);
+            padding: 20px 30px;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+            position: relative;
+            z-index: 10;
+            transition: all 0.5s ease;
+        }
+
+        body.light-theme .header {
+            background: rgba(255,255,255,0.8);
+            border-bottom: 1px solid rgba(0,150,136,0.3);
+        }
+
+        body.darkness-theme .header {
+            background: rgba(139,0,0,0.3);
+            border-bottom: 1px solid rgba(255,0,0,0.3);
+        }
+
+        body.kindness-theme .header {
+            background: rgba(255,253,250,0.8);
+            border-bottom: 1px solid rgba(255,193,7,0.3);
+        }
+
+        .header-content {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        .title {
+            font-size: 2em;
+            font-weight: bold;
+            transition: all 0.5s ease;
+        }
+
+        body.dark-theme .title,
+        body.light-theme .title {
+            background: linear-gradient(135deg, #00ff88 0%, #00ffff 50%, #ff0080 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        body.darkness-theme .title {
+            background: linear-gradient(135deg, #ff0000 0%, #8b0000 50%, #ff6347 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            text-shadow: 0 0 30px rgba(255,0,0,0.5);
+        }
+
+        body.kindness-theme .title {
+            background: linear-gradient(135deg, #ff6b6b 0%, #feca57 50%, #48dbfb 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            text-shadow: 0 0 30px rgba(255,107,107,0.3);
+        }
+
+        /* 主题选择器 */
+        .theme-selector {
+            display: flex;
+            gap: 15px;
+        }
+
+        .theme-btn {
+            padding: 12px 20px;
+            border: 2px solid;
+            background: rgba(255,255,255,0.1);
+            border-radius: 25px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: 600;
+            font-size: 14px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        body.dark-theme .theme-btn {
+            border-color: #00ff88;
+            color: #00ff88;
+        }
+
+        body.light-theme .theme-btn {
+            border-color: #009688;
+            color: #009688;
+            background: rgba(0,150,136,0.1);
+        }
+
+        body.darkness-theme .theme-btn {
+            border-color: #ff0000;
+            color: #ff0000;
+            background: rgba(139,0,0,0.2);
+        }
+
+        body.kindness-theme .theme-btn {
+            border-color: #ff6b6b;
+            color: #ff6b6b;
+            background: rgba(255,253,250,0.8);
+        }
+
+        .theme-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(255,255,255,0.2);
+        }
+
+        body.dark-theme .theme-btn:hover {
+            box-shadow: 0 5px 20px rgba(0,255,136,0.5);
+        }
+
+        body.light-theme .theme-btn:hover {
+            box-shadow: 0 5px 20px rgba(0,150,136,0.5);
+        }
+
+        body.darkness-theme .theme-btn:hover {
+            box-shadow: 0 5px 20px rgba(255,0,0,0.5);
+        }
+
+        body.kindness-theme .theme-btn:hover {
+            box-shadow: 0 5px 20px rgba(255,107,107,0.5);
+        }
+
+        .theme-btn.active {
+            background: linear-gradient(135deg, #00ff88, #00ffff);
+            color: #000;
+            border-color: transparent;
+        }
+
+        body.light-theme .theme-btn.active {
+            background: linear-gradient(135deg, #009688, #2196f3);
+        }
+
+        body.darkness-theme .theme-btn.active {
+            background: linear-gradient(135deg, #ff3333, #33ff33);
+            color: #000;
+        }
+
+        body.kindness-theme .theme-btn.active {
+            background: linear-gradient(135deg, #ff6b6b, #feca57);
+            color: #fff;
+        }
+
+        .theme-icon {
+            font-size: 1.2em;
+        }
+
+        /* 主容器 */
+        .main-container {
+            display: flex;
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+            gap: 20px;
+            position: relative;
+            z-index: 5;
+        }
+
+        /* 左侧菜单 */
+        .sidebar {
+            width: 280px;
+            background: rgba(0,0,0,0.3);
+            backdrop-filter: blur(15px);
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 20px;
+            padding: 20px;
+            height: fit-content;
+            position: sticky;
+            top: 20px;
+            transition: all 0.5s ease;
+        }
+
+        body.light-theme .sidebar {
+            background: rgba(255,255,255,0.8);
+            border: 1px solid rgba(0,150,136,0.3);
+        }
+
+        body.darkness-theme .sidebar {
+            background: rgba(139,69,19,0.2);
+            border: 1px solid rgba(255,51,51,0.4);
+            box-shadow: 0 0 30px rgba(255,51,51,0.2);
+        }
+
+        body.kindness-theme .sidebar {
+            background: rgba(255,253,250,0.8);
+            border: 1px solid rgba(255,193,7,0.3);
+            box-shadow: 0 0 30px rgba(255,193,7,0.2);
+        }
+
+        .menu-title {
+            color: inherit;
+            font-size: 1.3em;
+            margin-bottom: 20px;
+            font-weight: 600;
+            text-align: center;
+        }
+
+        .chart-menu {
+            list-style: none;
+        }
+
+        .menu-item {
+            padding: 15px 20px;
+            margin: 10px 0;
+            background: rgba(255,255,255,0.05);
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            color: inherit;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        body.light-theme .menu-item {
+            background: rgba(0,150,136,0.1);
+            border: 1px solid rgba(0,150,136,0.3);
+        }
+
+        body.darkness-theme .menu-item {
+            background: rgba(51,255,51,0.1);
+            border: 1px solid rgba(255,51,51,0.3);
+            color: #ffe0e0;
+        }
+
+        body.kindness-theme .menu-item {
+            background: rgba(255,193,7,0.1);
+            border: 1px solid rgba(255,193,7,0.3);
+            color: #2d3436;
+        }
+
+        .menu-item:hover {
+            transform: translateX(5px);
+            box-shadow: 0 5px 20px rgba(255,255,255,0.1);
+        }
+
+        body.dark-theme .menu-item:hover {
+            background: rgba(0,255,136,0.2);
+            box-shadow: 0 5px 20px rgba(0,255,136,0.3);
+        }
+
+        body.light-theme .menu-item:hover {
+            background: rgba(0,150,136,0.2);
+            box-shadow: 0 5px 20px rgba(0,150,136,0.3);
+        }
+
+        body.darkness-theme .menu-item:hover {
+            background: rgba(51,255,51,0.3);
+            box-shadow: 0 5px 20px rgba(255,51,51,0.5);
+        }
+
+        body.kindness-theme .menu-item:hover {
+            background: rgba(255,193,7,0.2);
+            box-shadow: 0 5px 20px rgba(255,193,7,0.5);
+        }
+
+        .menu-item.active {
+            background: linear-gradient(135deg, #00ff88, #00ffff);
+            color: #000;
+            font-weight: 600;
+            border-color: transparent;
+        }
+
+        body.light-theme .menu-item.active {
+            background: linear-gradient(135deg, #009688, #2196f3);
+            color: #fff;
+        }
+
+        body.darkness-theme .menu-item.active {
+            background: linear-gradient(135deg, #ff3333, #33ff33);
+            color: #000;
+        }
+
+        body.kindness-theme .menu-item.active {
+            background: linear-gradient(135deg, #ff6b6b, #feca57);
+            color: #fff;
+        }
+
+        .menu-icon {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: currentColor;
+        }
+
+        /* 右侧内容区 */
+        .content-area {
+            flex: 1;
+            background: rgba(255,255,255,0.05);
+            backdrop-filter: blur(15px);
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 20px;
+            padding: 30px;
+            position: relative;
+            transition: all 0.5s ease;
+        }
+
+        body.light-theme .content-area {
+            background: rgba(255,255,255,0.8);
+            border: 1px solid rgba(0,150,136,0.3);
+        }
+
+        body.darkness-theme .content-area {
+            background: rgba(139,0,0,0.1);
+            border: 1px solid rgba(255,0,0,0.3);
+            box-shadow: 0 0 30px rgba(255,0,0,0.1);
+        }
+
+        body.kindness-theme .content-area {
+            background: rgba(255,253,250,0.8);
+            border: 1px solid rgba(255,193,7,0.3);
+            box-shadow: 0 0 30px rgba(255,193,7,0.1);
+        }
+
+        .content-header {
+            margin-bottom: 30px;
+        }
+
+        .chart-title {
+            font-size: 1.8em;
+            font-weight: bold;
+            margin-bottom: 20px;
+            color: inherit;
+        }
+
+        .chart-description {
+            background: rgba(255,255,255,0.05);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 15px;
+            padding: 20px;
+            margin-bottom: 30px;
+            color: inherit;
+            line-height: 1.6;
+        }
+
+        body.light-theme .chart-description {
+            background: rgba(0,150,136,0.1);
+            border: 1px solid rgba(0,150,136,0.3);
+        }
+
+        body.darkness-theme .chart-description {
+            background: rgba(51,255,51,0.1);
+            border: 1px solid rgba(255,51,51,0.3);
+            color: #ffe0e0;
+        }
+
+        body.kindness-theme .chart-description {
+            background: rgba(255,193,7,0.1);
+            border: 1px solid rgba(255,193,7,0.3);
+            color: #2d3436;
+        }
+
+        .description-title {
+            font-size: 1.2em;
+            font-weight: 600;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .description-content {
+            font-size: 0.95em;
+            opacity: 0.9;
+        }
+
+        /* 图表容器 */
+        .chart-wrapper {
+            background: rgba(255,255,255,0.05);
+            backdrop-filter: blur(15px);
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 20px;
+            padding: 25px;
+            position: relative;
+            transition: all 0.5s ease;
+            margin-bottom: 20px;
+        }
+
+        body.light-theme .chart-wrapper {
+            background: rgba(255,255,255,0.8);
+            border: 1px solid rgba(0,150,136,0.3);
+        }
+
+        body.darkness-theme .chart-wrapper {
+            background: rgba(139,69,19,0.1);
+            border: 1px solid rgba(255,51,51,0.3);
+            box-shadow: 0 0 20px rgba(255,51,51,0.2);
+        }
+
+        body.kindness-theme .chart-wrapper {
+            background: rgba(255,253,250,0.8);
+            border: 1px solid rgba(255,193,7,0.3);
+            box-shadow: 0 0 20px rgba(255,193,7,0.2);
+        }
+
+        .chart-wrapper::before {
+            content: '';
+            position: absolute;
+            top: -2px;
+            left: -2px;
+            right: -2px;
+            bottom: -2px;
+            background: linear-gradient(45deg, #00ff88, #00ffff, #ff0080, #00ff88);
+            border-radius: 20px;
+            z-index: -1;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+            background-size: 300% 300%;
+            animation: gradient-border 3s ease infinite;
+        }
+
+        body.light-theme .chart-wrapper::before {
+            background: linear-gradient(45deg, #009688, #2196f3, #e91e63, #009688);
+        }
+
+        body.darkness-theme .chart-wrapper::before {
+            background: linear-gradient(45deg, #ff0000, #8b0000, #ff6347, #ff0000);
+        }
+
+        body.kindness-theme .chart-wrapper::before {
+            background: linear-gradient(45deg, #ff6b6b, #feca57, #48dbfb, #ff6b6b);
+        }
+
+        @keyframes gradient-border {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        .chart-wrapper:hover::before {
+            opacity: 1;
+        }
+
+        .chart-container {
+            width: 100%;
+            height: 500px;
+            position: relative;
+        }
+
+        .save-button {
+            background: linear-gradient(135deg, #00ff88, #00ffff);
+            color: #000;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 25px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(0,255,136,0.3);
+            margin-bottom: 20px;
+        }
+
+        body.light-theme .save-button {
+            background: linear-gradient(135deg, #009688, #2196f3);
+            box-shadow: 0 4px 15px rgba(0,150,136,0.3);
+        }
+
+        body.darkness-theme .save-button {
+            background: linear-gradient(135deg, #ff3333, #33ff33);
+            color: #000;
+            box-shadow: 0 4px 15px rgba(255,51,51,0.3);
+        }
+
+        body.kindness-theme .save-button {
+            background: linear-gradient(135deg, #ff6b6b, #feca57);
+            color: #fff;
+            box-shadow: 0 4px 15px rgba(255,193,7,0.3);
+        }
+
+        .save-button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(0,255,136,0.5);
+        }
+
+        body.light-theme .save-button:hover {
+            box-shadow: 0 6px 20px rgba(0,150,136,0.5);
+        }
+
+        body.darkness-theme .save-button:hover {
+            box-shadow: 0 6px 20px rgba(255,51,51,0.5);
+        }
+
+        body.kindness-theme .save-button:hover {
+            box-shadow: 0 6px 20px rgba(255,193,7,0.5);
+        }
+
+        .save-button:active {
+            transform: translateY(0);
+        }
+
+        /* 隐藏所有图表面板 */
+        .chart-panel {
+            display: none;
+        }
+
+        .chart-panel.active {
+            display: block;
+            animation: fadeIn 0.5s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .loading {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            color: inherit;
+            font-size: 1.2em;
+        }
+
+        .pulse {
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0% { opacity: 1; }
+            50% { opacity: 0.5; }
+            100% { opacity: 1; }
+        }
+
+        /* 通知样式 */
+        .notification {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: linear-gradient(135deg, #00ff88, #00ffff);
+            color: #000;
+            padding: 15px 20px;
+            border-radius: 10px;
+            font-weight: 600;
+            z-index: 1000;
+            box-shadow: 0 4px 20px rgba(0,255,136,0.5);
+            animation: slideIn 0.3s ease;
+        }
+
+        body.light-theme .notification {
+            background: linear-gradient(135deg, #009688, #2196f3);
+        }
+
+        body.darkness-theme .notification {
+            background: linear-gradient(135deg, #ff0000, #8b0000);
+            color: #fff;
+        }
+
+        body.kindness-theme .notification {
+            background: linear-gradient(135deg, #ff6b6b, #feca57);
+            color: #fff;
+        }
+
+        @keyframes slideIn {
+            from {
+                transform: translateX(100%);
+                opacity: 0;
+            }
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+
+        @keyframes slideOut {
+            from {
+                transform: translateX(0);
+                opacity: 1;
+            }
+            to {
+                transform: translateX(100%);
+                opacity: 0;
+            }
+        }
+
+        /* 响应式设计 */
+        @media (max-width: 768px) {
+            .main-container {
+                flex-direction: column;
+            }
+            
+            .sidebar {
+                width: 100%;
+                position: static;
+            }
+            
+            .chart-container {
+                height: 400px;
+            }
+
+            .header-content {
+                flex-direction: column;
+                gap: 20px;
+            }
+
+            .theme-selector {
+                flex-wrap: wrap;
+                justify-content: center;
+            }
+        }
+    </style>
+</head>
+<body class="dark-theme">
+    <!-- 星空效果 -->
+    <div class="stars" id="stars"></div>
+    
+    <!-- 云朵效果 -->
+    <div class="clouds" id="clouds"></div>
+    
+    <!-- 头部 -->
+    <header class="header">
+        <div class="header-content">
+            <h1 class="title">数据可视化展示</h1>
+            <div class="theme-selector">
+                <button class="theme-btn active" onclick="setTheme('dark')">
+                    <span class="theme-icon">🌙</span>
+                    深色系
+                </button>
+                <button class="theme-btn" onclick="setTheme('light')">
+                    <span class="theme-icon">☀️</span>
+                    浅色系
+                </button>
+                <button class="theme-btn" onclick="setTheme('darkness')">
+                    <span class="theme-icon">🔥</span>
+                    黑暗风
+                </button>
+                <button class="theme-btn" onclick="setTheme('kindness')">
+                    <span class="theme-icon">🌸</span>
+                    善良风
+                </button>
+            </div>
+        </div>
+    </header>
+    
+    <!-- 主容器 -->
+    <div class="main-container">
+        <!-- 左侧菜单 -->
+        <aside class="sidebar">
+            <h2 class="menu-title">图表选择</h2>
+            <ul class="chart-menu">
+                <li class="menu-item active" onclick="showChart('sales')">
+                    <span class="menu-icon"></span>
+                    产品销售额分析
+                </li>
+                <li class="menu-item" onclick="showChart('cat')">
+                    <span class="menu-icon"></span>
+                    养猫人群比例
+                </li>
+                <li class="menu-item" onclick="showChart('dog')">
+                    <span class="menu-icon"></span>
+                    养狗人群比例
+                </li>
+                <li class="menu-item" onclick="showChart('douyinGrowth')">
+                    <span class="menu-icon"></span>
+                    抖音用户增长
+                </li>
+                <li class="menu-item" onclick="showChart('douyin2017')">
+                    <span class="menu-icon"></span>
+                    2017抖音分布
+                </li>
+                <li class="menu-item" onclick="showChart('douyin2018')">
+                    <span class="menu-icon"></span>
+                    2018抖音分布
+                </li>
+                <li class="menu-item" onclick="showChart('weather')">
+                    <span class="menu-icon"></span>
+                    气温与降水量关系
+                </li>
+            </ul>
+        </aside>
+        
+        <!-- 右侧内容区 -->
+        <main class="content-area">
+            <!-- 产品销售额分析 -->
+            <div class="chart-panel active" id="sales-panel">
+                <div class="content-header">
+                    <h2 class="chart-title">产品A与产品B销售额分析</h2>
+                    <button class="save-button" onclick="saveChart('salesChart', '产品销售额分析')">📥 保存图表</button>
+                </div>
+                
+                <div class="chart-description">
+                    <div class="description-title">
+                        📊 图表说明
+                    </div>
+                    <div class="description-content">
+                        展示产品A和产品B全年销售趋势对比。通过双线图表可以清晰看到两个产品的销售表现，绿色线代表产品A，红色线代表产品B。图表显示产品A在下半年销售表现较好，而产品B在第三季度有明显增长。
+                    </div>
+                </div>
+                
+                <div class="chart-wrapper">
+                    <div class="chart-container" id="salesChart">
+                        <div class="loading pulse">加载中...</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 养猫人群比例 -->
+            <div class="chart-panel" id="cat-panel">
+                <div class="content-header">
+                    <h2 class="chart-title">部分国家养猫人群比例</h2>
+                    <button class="save-button" onclick="saveChart('catChart', '养猫人群比例')">📥 保存图表</button>
+                </div>
+                
+                <div class="chart-description">
+                    <div class="description-title">
+                        📊 图表说明
+                    </div>
+                    <div class="description-content">
+                        展示12个国家养猫人群的百分比分布。通过横向条形图可以直观比较各国养猫比例，俄罗斯养猫比例最高(57%)，韩国最低(6%)。数据反映了不同文化背景下宠物饲养习惯的差异。
+                    </div>
+                </div>
+                
+                <div class="chart-wrapper">
+                    <div class="chart-container" id="catChart">
+                        <div class="loading pulse">加载中...</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 养狗人群比例 -->
+            <div class="chart-panel" id="dog-panel">
+                <div class="content-header">
+                    <h2 class="chart-title">部分国家养狗人群比例</h2>
+                    <button class="save-button" onclick="saveChart('dogChart', '养狗人群比例')">📥 保存图表</button>
+                </div>
+                
+                <div class="chart-description">
+                    <div class="description-title">
+                        📊 图表说明
+                    </div>
+                    <div class="description-content">
+                        展示12个国家养狗人群的百分比分布。墨西哥养狗比例最高(64%)，土耳其最低(11%)。与养猫数据相比，美洲国家的养狗比例普遍较高，体现了不同宠物偏好的地区特点。
+                    </div>
+                </div>
+                
+                <div class="chart-wrapper">
+                    <div class="chart-container" id="dogChart">
+                        <div class="loading pulse">加载中...</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 抖音用户增长 -->
+            <div class="chart-panel" id="douyinGrowth-panel">
+                <div class="content-header">
+                    <h2 class="chart-title">抖音用户增长倍数</h2>
+                    <button class="save-button" onclick="saveChart('douyinGrowthChart', '抖音用户增长倍数')">📥 保存图表</button>
+                </div>
+                
+                <div class="chart-description">
+                    <div class="description-title">
+                        📊 图表说明
+                    </div>
+                    <div class="description-content">
+                        展示抖音2018年相比2017年各城市级别用户增长倍数。四线及以外城市增长最为显著(132倍)，说明抖音在下沉市场具有强大的渗透能力。平均增长倍数为75倍，体现平台快速扩张的趋势。
+                    </div>
+                </div>
+                
+                <div class="chart-wrapper">
+                    <div class="chart-container" id="douyinGrowthChart">
+                        <div class="loading pulse">加载中...</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 2017抖音地区分布 -->
+            <div class="chart-panel" id="douyin2017-panel">
+                <div class="content-header">
+                    <h2 class="chart-title">2017年抖音用户地区分布</h2>
+                    <button class="save-button" onclick="saveChart('douyin2017Chart', '2017抖音用户地区分布')">📥 保存图表</button>
+                </div>
+                
+                <div class="chart-description">
+                    <div class="description-title">
+                        📊 图表说明
+                    </div>
+                    <div class="description-content">
+                        展示2017年抖音用户在不同城市级别的分布情况。二线城市用户占比最高(35%)，一线城市仅占21%。这表明抖音初期就在二三线城市建立了良好的用户基础，为后续的快速增长奠定了基础。
+                    </div>
+                </div>
+                
+                <div class="chart-wrapper">
+                    <div class="chart-container" id="douyin2017Chart">
+                        <div class="loading pulse">加载中...</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 2018抖音地区分布 -->
+            <div class="chart-panel" id="douyin2018-panel">
+                <div class="content-header">
+                    <h2 class="chart-title">2018年抖音用户地区分布</h2>
+                    <button class="save-button" onclick="saveChart('douyin2018Chart', '2018抖音用户地区分布')">📥 保存图表</button>
+                </div>
+                
+                <div class="chart-description">
+                    <div class="description-title">
+                        📊 图表说明
+                    </div>
+                    <div class="description-content">
+                        展示2018年抖音用户地区分布变化。与2017年相比，一线城市用户比例下降至13%，而四线及以外城市大幅上升至27%。这种变化说明抖音成功实现了从一二线城市向更广泛市场的扩张。
+                    </div>
+                </div>
+                
+                <div class="chart-wrapper">
+                    <div class="chart-container" id="douyin2018Chart">
+                        <div class="loading pulse">加载中...</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 气温与降水量关系 -->
+            <div class="chart-panel" id="weather-panel">
+                <div class="content-header">
+                    <h2 class="chart-title">平均气温与降水量、蒸发量关系</h2>
+                    <button class="save-button" onclick="saveChart('weatherChart', '气温与降水量关系')">📥 保存图表</button>
+                </div>
+                
+                <div class="chart-description">
+                    <div class="description-title">
+                        📊 图表说明
+                    </div>
+                    <div class="description-content">
+                        展示全年平均气温、降水量和蒸发量的关系图表。采用双Y轴设计，左轴显示水量(ml)，右轴显示温度(°C)。夏季(7-8月)各项指标均达到峰值，体现了明显的季节性规律。红色折线代表温度变化，柱状图分别表示降水量(绿色)和蒸发量(橙色)。
+                    </div>
+                </div>
+                
+                <div class="chart-wrapper">
+                    <div class="chart-container" id="weatherChart">
+                        <div class="loading pulse">加载中...</div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        // 当前主题和图表
+        let currentTheme = 'dark';
+        let currentChart = 'sales';
+        const charts = {};
+
+        // 创建星空效果
+        function createStars() {
+            const starsContainer = document.getElementById('stars');
+            const starCount = 100;
+            
+            for (let i = 0; i < starCount; i++) {
+                const star = document.createElement('div');
+                star.className = 'star';
+                star.style.left = Math.random() * 100 + '%';
+                star.style.top = Math.random() * 100 + '%';
+                star.style.animationDelay = Math.random() * 3 + 's';
+                star.style.animationDuration = (Math.random() * 3 + 2) + 's';
+                
+                if (currentTheme === 'darkness') {
+                    star.style.background = '#ff0000';
+                } else if (currentTheme === 'kindness') {
+                    star.style.background = '#ff6b6b';
+                } else {
+                    star.style.background = Math.random() > 0.5 ? 'white' : '#00ff88';
+                }
+                starsContainer.appendChild(star);
+            }
+        }
+
+        // 创建云朵效果
+        function createClouds() {
+            const cloudsContainer = document.getElementById('clouds');
+            const cloudCount = 5;
+            
+            for (let i = 0; i < cloudCount; i++) {
+                const cloud = document.createElement('div');
+                cloud.className = 'cloud';
+                cloud.style.top = (Math.random() * 60) + '%';
+                cloud.style.animationDelay = (i * 4) + 's';
+                cloud.style.animationDuration = (20 + Math.random() * 10) + 's';
+                cloudsContainer.appendChild(cloud);
+            }
+        }
+
+        // 切换主题
+        function setTheme(theme) {
+            currentTheme = theme;
+            const body = document.body;
+            const themeBtns = document.querySelectorAll('.theme-btn');
+            
+            // 更新主题类
+            body.className = theme + '-theme';
+            
+            // 更新按钮状态
+            themeBtns.forEach(btn => btn.classList.remove('active'));
+            event.target.closest('.theme-btn').classList.add('active');
+            
+            // 重新创建背景效果
+            document.getElementById('stars').innerHTML = '';
+            document.getElementById('clouds').innerHTML = '';
+            createStars();
+            createClouds();
+            
+            // 重新渲染当前图表以应用新主题
+            setTimeout(() => {
+                renderCurrentChart();
+            }, 500);
+        }
+
+        // 显示图表
+        function showChart(chartType) {
+            currentChart = chartType;
+            
+            // 更新菜单状态
+            const menuItems = document.querySelectorAll('.menu-item');
+            menuItems.forEach(item => item.classList.remove('active'));
+            event.target.closest('.menu-item').classList.add('active');
+            
+            // 更新面板显示
+            const panels = document.querySelectorAll('.chart-panel');
+            panels.forEach(panel => panel.classList.remove('active'));
+            document.getElementById(chartType + '-panel').classList.add('active');
+            
+            // 渲染图表
+            setTimeout(() => {
+                renderCurrentChart();
+            }, 300);
+        }
+
+        // 渲染当前图表
+        function renderCurrentChart() {
+            switch(currentChart) {
+                case 'sales':
+                    initSalesChart();
+                    break;
+                case 'cat':
+                    initCatChart();
+                    break;
+                case 'dog':
+                    initDogChart();
+                    break;
+                case 'douyinGrowth':
+                    initDouyinGrowthChart();
+                    break;
+                case 'douyin2017':
+                    initDouyin2017Chart();
+                    break;
+                case 'douyin2018':
+                    initDouyin2018Chart();
+                    break;
+                case 'weather':
+                    initWeatherChart();
+                    break;
+            }
+        }
+
+        // 获取图表颜色配置
+        function getChartColors() {
+            const themes = {
+                'dark': {
+                    primary: '#00ff88',
+                    secondary: '#00ffff',
+                    accent: '#ff0080',
+                    background: 'transparent',
+                    text: '#00ff88',
+                    grid: 'rgba(0, 255, 136, 0.2)'
+                },
+                'light': {
+                    primary: '#009688',
+                    secondary: '#2196f3',
+                    accent: '#e91e63',
+                    background: 'transparent',
+                    text: '#009688',
+                    grid: 'rgba(0, 150, 136, 0.2)'
+                },
+                'darkness': {
+                    primary: '#ff3333',
+                    secondary: '#33ff33',
+                    accent: '#ff6666',
+                    background: 'transparent',
+                    text: '#ff3333',
+                    grid: 'rgba(51, 255, 51, 0.2)'
+                },
+                'kindness': {
+                    primary: '#ff6b6b',
+                    secondary: '#feca57',
+                    accent: '#48dbfb',
+                    background: 'transparent',
+                    text: '#ff6b6b',
+                    grid: 'rgba(255, 107, 107, 0.2)'
+                }
+            };
+            return themes[currentTheme] || themes['dark'];
+        }
+
+        // 产品销售额图表
+        function initSalesChart() {
+            const chartDom = document.getElementById('salesChart');
+            if (charts.sales) {
+                charts.sales.dispose();
+            }
+            
+            const chart = echarts.init(chartDom);
+            charts.sales = chart;
+            
+            const colors = getChartColors();
+            const months = ['1月', '2月', '3月', '4月', '5月', '6月', '7月', '8月', '9月', '10月', '11月', '12月'];
+            const productA = [20, 28, 23, 16, 29, 36, 39, 33, 31, 19, 21, 25];
+            const productB = [17, 22, 39, 26, 35, 23, 25, 27, 29, 38, 28, 20];
+
+            const option = {
+                backgroundColor: colors.background,
+                tooltip: {
+                    trigger: 'axis',
+                    backgroundColor: currentTheme === 'light' ? 'rgba(255,255,255,0.9)' : 'rgba(0,0,0,0.8)',
+                    borderColor: colors.primary,
+                    textStyle: { color: currentTheme === 'light' ? '#333' : '#fff' },
+                    formatter: function(params) {
+                        let result = params[0].name + '<br/>';
+                        params.forEach(param => {
+                            result += `<span style="color:${param.color}">${param.seriesName}</span>: ${param.value}亿元<br/>`;
+                        });
+                        return result;
+                    }
+                },
+                legend: {
+                    data: ['产品A', '产品B'],
+                    textStyle: { color: colors.text },
+                    top: 20
+                },
+                grid: {
+                    left: '3%',
+                    right: '4%',
+                    bottom: '3%',
+                    containLabel: true
+                },
+                xAxis: {
+                    type: 'category',
+                    data: months,
+                    axisLine: { lineStyle: { color: colors.text } },
+                    axisLabel: { color: colors.text }
+                },
+                yAxis: {
+                    type: 'value',
+                    name: '销售额(亿元)',
+                    nameTextStyle: { color: colors.text },
+                    axisLine: { lineStyle: { color: colors.text } },
+                    axisLabel: { color: colors.text },
+                    splitLine: { lineStyle: { color: colors.grid } }
+                },
+                series: [
+                    {
+                        name: '产品A',
+                        type: 'line',
+                        data: productA,
+                        smooth: true,
+                        lineStyle: { 
+                            color: colors.primary,
+                            width: 3,
+                            shadowColor: colors.primary,
+                            shadowBlur: 10
+                        },
+                        itemStyle: { color: colors.primary },
+                        areaStyle: {
+                            color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+                                { offset: 0, color: colors.primary + '66' },
+                                { offset: 1, color: colors.primary + '11' }
+                            ])
+                        }
+                    },
+                    {
+                        name: '产品B',
+                        type: 'line',
+                        data: productB,
+                        smooth: true,
+                        lineStyle: { 
+                            color: colors.accent,
+                            width: 3,
+                            shadowColor: colors.accent,
+                            shadowBlur: 10
+                        },
+                        itemStyle: { color: colors.accent },
+                        areaStyle: {
+                            color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+                                { offset: 0, color: colors.accent + '66' },
+                                { offset: 1, color: colors.accent + '11' }
+                            ])
+                        }
+                    }
+                ],
+                animationDuration: 2000
+            };
+
+            chart.setOption(option);
+        }
+
+        // 养猫人群比例图表
+        function initCatChart() {
+            const chartDom = document.getElementById('catChart');
+            if (charts.cat) {
+                charts.cat.dispose();
+            }
+            
+            const chart = echarts.init(chartDom);
+            charts.cat = chart;
+            
+            const colors = getChartColors();
+            const countries = ['中国', '加拿大', '巴西', '澳大利亚', '日本', '墨西哥', '俄罗斯', '韩国', '瑞士', '土耳其', '英国', '美国'];
+            const percentages = [19, 33, 28, 29, 14, 24, 57, 6, 26, 15, 27, 39];
+
+            const option = {
+                backgroundColor: colors.background,
+                tooltip: {
+                    trigger: 'axis',
+                    axisPointer: { type: 'shadow' },
+                    backgroundColor: currentTheme === 'light' ? 'rgba(255,255,255,0.9)' : 'rgba(0,0,0,0.8)',
+                    borderColor: colors.primary,
+                    textStyle: { color: currentTheme === 'light' ? '#333' : '#fff' },
+                    formatter: '{b}: {c}%'
+                },
+                grid: {
+                    left: '3%',
+                    right: '4%',
+                    bottom: '3%',
+                    containLabel: true
+                },
+                xAxis: {
+                    type: 'value',
+                    name: '人群比例(%)',
+                    nameTextStyle: { color: colors.text },
+                    axisLine: { lineStyle: { color: colors.text } },
+                    axisLabel: { color: colors.text },
+                    splitLine: { lineStyle: { color: colors.grid } }
+                },
+                yAxis: {
+                    type: 'category',
+                    data: countries,
+                    axisLine: { lineStyle: { color: colors.text } },
+                    axisLabel: { color: colors.text }
+                },
+                series: [{
+                    type: 'bar',
+                    data: percentages,
+                    itemStyle: {
+                        color: new echarts.graphic.LinearGradient(1, 0, 0, 0, [
+                            { offset: 0, color: colors.primary },
+                            { offset: 1, color: colors.secondary }
+                        ]),
+                        shadowColor: colors.primary,
+                        shadowBlur: 10
+                    },
+                    label: {
+                        show: true,
+                        position: 'right',
+                        color: colors.text
+                    }
+                }],
+                animationDuration: 2000
+            };
+
+            chart.setOption(option);
+        }
+
+        // 养狗人群比例图表
+        function initDogChart() {
+            const chartDom = document.getElementById('dogChart');
+            if (charts.dog) {
+                charts.dog.dispose();
+            }
+            
+            const chart = echarts.init(chartDom);
+            charts.dog = chart;
+            
+            const colors = getChartColors();
+            const countries = ['中国', '加拿大', '巴西', '澳大利亚', '日本', '墨西哥', '俄罗斯', '韩国', '瑞士', '土耳其', '英国', '美国'];
+            const percentages = [25, 33, 58, 39, 15, 64, 29, 23, 22, 11, 27, 50];
+
+            const option = {
+                backgroundColor: colors.background,
+                tooltip: {
+                    trigger: 'axis',
+                    axisPointer: { type: 'shadow' },
+                    backgroundColor: currentTheme === 'light' ? 'rgba(255,255,255,0.9)' : 'rgba(0,0,0,0.8)',
+                    borderColor: colors.primary,
+                    textStyle: { color: currentTheme === 'light' ? '#333' : '#fff' },
+                    formatter: '{b}: {c}%'
+                },
+                grid: {
+                    left: '3%',
+                    right: '4%',
+                    bottom: '3%',
+                    containLabel: true
+                },
+                xAxis: {
+                    type: 'value',
+                    name: '人群比例(%)',
+                    nameTextStyle: { color: colors.text },
+                    axisLine: { lineStyle: { color: colors.text } },
+                    axisLabel: { color: colors.text },
+                    splitLine: { lineStyle: { color: colors.grid } }
+                },
+                yAxis: {
+                    type: 'category',
+                    data: countries,
+                    axisLine: { lineStyle: { color: colors.text } },
+                    axisLabel: { color: colors.text }
+                },
+                series: [{
+                    type: 'bar',
+                    data: percentages,
+                    itemStyle: {
+                        color: new echarts.graphic.LinearGradient(1, 0, 0, 0, [
+                            { offset: 0, color: '#20B2AA' },
+                            { offset: 1, color: colors.primary }
+                        ]),
+                        shadowColor: '#20B2AA',
+                        shadowBlur: 10
+                    },
+                    label: {
+                        show: true,
+                        position: 'right',
+                        color: colors.text
+                    }
+                }],
+                animationDuration: 2000
+            };
+
+            chart.setOption(option);
+        }
+
+        // 抖音用户增长图表
+        function initDouyinGrowthChart() {
+            const chartDom = document.getElementById('douyinGrowthChart');
+            if (charts.douyinGrowth) {
+                charts.douyinGrowth.dispose();
+            }
+            
+            const chart = echarts.init(chartDom);
+            charts.douyinGrowth = chart;
+            
+            const colors = getChartColors();
+            const cities = ['一线城市', '二线城市', '三线城市', '四线及以外', '其他国家及地区'];
+            const growth = [51, 73, 99, 132, 45];
+
+            const option = {
+                backgroundColor: colors.background,
+                tooltip: {
+                    trigger: 'axis',
+                    axisPointer: { type: 'shadow' },
+                    backgroundColor: currentTheme === 'light' ? 'rgba(255,255,255,0.9)' : 'rgba(0,0,0,0.8)',
+                    borderColor: colors.primary,
+                    textStyle: { color: currentTheme === 'light' ? '#333' : '#fff' },
+                    formatter: '{b}: {c}倍'
+                },
+                grid: {
+                    left: '3%',
+                    right: '4%',
+                    bottom: '3%',
+                    containLabel: true
+                },
+                xAxis: {
+                    type: 'category',
+                    data: cities,
+                    axisLine: { lineStyle: { color: colors.text } },
+                    axisLabel: { 
+                        color: colors.text,
+                        rotate: 45
+                    }
+                },
+                yAxis: {
+                    type: 'value',
+                    name: '增长倍数',
+                    nameTextStyle: { color: colors.text },
+                    axisLine: { lineStyle: { color: colors.text } },
+                    axisLabel: { color: colors.text },
+                    splitLine: { lineStyle: { color: colors.grid } }
+                },
+                series: [{
+                    type: 'bar',
+                    data: growth,
+                    itemStyle: {
+                        color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+                            { offset: 0, color: colors.primary },
+                            { offset: 1, color: '#20B2AA' }
+                        ]),
+                        shadowColor: colors.primary,
+                        shadowBlur: 10
+                    },
+                    label: {
+                        show: true,
+                        position: 'top',
+                        color: colors.text
+                    }
+                }],
+                animationDuration: 2000
+            };
+
+            chart.setOption(option);
+        }
+
+        // 2017年抖音用户地区分布
+        function initDouyin2017Chart() {
+            const chartDom = document.getElementById('douyin2017Chart');
+            if (charts.douyin2017) {
+                charts.douyin2017.dispose();
+            }
+            
+            const chart = echarts.init(chartDom);
+            charts.douyin2017 = chart;
+            
+            const data = [
+                { value: 21, name: '一线城市' },
+                { value: 35, name: '二线城市' },
+                { value: 22, name: '三线城市' },
+                { value: 19, name: '四线及以外' },
+                { value: 3, name: '其他国家及地区' }
+            ];
+
+            const option = {
+                backgroundColor: getChartColors().background,
+                tooltip: {
+                    trigger: 'item',
+                    backgroundColor: currentTheme === 'light' ? 'rgba(255,255,255,0.9)' : 'rgba(0,0,0,0.8)',
+                    borderColor: getChartColors().primary,
+                    textStyle: { color: currentTheme === 'light' ? '#333' : '#fff' },
+                    formatter: '{b}: {c}% ({d}%)'
+                },
+                series: [{
+                    type: 'pie',
+                    radius: ['40%', '70%'],
+                    avoidLabelOverlap: false,
+                    itemStyle: {
+                        borderRadius: 10,
+                        borderColor: currentTheme === 'light' ? '#fff' : '#000',
+                        borderWidth: 2
+                    },
+                    label: {
+                        show: false,
+                        position: 'center'
+                    },
+                    emphasis: {
+                        label: {
+                            show: true,
+                            fontSize: 20,
+                            fontWeight: 'bold',
+                            color: getChartColors().primary
+                        },
+                        itemStyle: {
+                            shadowBlur: 10,
+                            shadowOffsetX: 0,
+                            shadowColor: getChartColors().primary + '80'
+                        }
+                    },
+                    labelLine: {
+                        show: false
+                    },
+                    data: data,
+                    color: ['#2F4F4F', '#FF0000', '#A9A9A9', '#FFD700', '#B0C4DE']
+                }],
+                animationDuration: 2000
+            };
+
+            chart.setOption(option);
+        }
+
+        // 2018年抖音用户地区分布
+        function initDouyin2018Chart() {
+            const chartDom = document.getElementById('douyin2018Chart');
+            if (charts.douyin2018) {
+                charts.douyin2018.dispose();
+            }
+            
+            const chart = echarts.init(chartDom);
+            charts.douyin2018 = chart;
+            
+            const data = [
+                { value: 13, name: '一线城市' },
+                { value: 32, name: '二线城市' },
+                { value: 27, name: '三线城市' },
+                { value: 27, name: '四线及以外' },
+                { value: 1, name: '其他国家及地区' }
+            ];
+
+            const option = {
+                backgroundColor: getChartColors().background,
+                tooltip: {
+                    trigger: 'item',
+                    backgroundColor: currentTheme === 'light' ? 'rgba(255,255,255,0.9)' : 'rgba(0,0,0,0.8)',
+                    borderColor: getChartColors().primary,
+                    textStyle: { color: currentTheme === 'light' ? '#333' : '#fff' },
+                    formatter: '{b}: {c}% ({d}%)'
+                },
+                series: [{
+                    type: 'pie',
+                    radius: ['40%', '70%'],
+                    avoidLabelOverlap: false,
+                    itemStyle: {
+                        borderRadius: 10,
+                        borderColor: currentTheme === 'light' ? '#fff' : '#000',
+                        borderWidth: 2
+                    },
+                    label: {
+                        show: false,
+                        position: 'center'
+                    },
+                    emphasis: {
+                        label: {
+                            show: true,
+                            fontSize: 20,
+                            fontWeight: 'bold',
+                            color: getChartColors().primary
+                        },
+                        itemStyle: {
+                            shadowBlur: 10,
+                            shadowOffsetX: 0,
+                            shadowColor: getChartColors().primary + '80'
+                        }
+                    },
+                    labelLine: {
+                        show: false
+                    },
+                    data: data,
+                    color: ['#2F4F4F', '#FF0000', '#A9A9A9', '#FFD700', '#B0C4DE']
+                }],
+                animationDuration: 2000
+            };
+
+            chart.setOption(option);
+        }
+
+        // 气温与降水量关系图表
+        function initWeatherChart() {
+            const chartDom = document.getElementById('weatherChart');
+            if (charts.weather) {
+                charts.weather.dispose();
+            }
+            
+            const chart = echarts.init(chartDom);
+            charts.weather = chart;
+            
+            const colors = getChartColors();
+            const months = ['1月', '2月', '3月', '4月', '5月', '6月', '7月', '8月', '9月', '10月', '11月', '12月'];
+            const temperature = [2.0, 2.2, 3.3, 4.5, 6.3, 10.2, 20.3, 33.4, 23.0, 16.5, 12.0, 6.2];
+            const precipitation = [2.6, 5.9, 9.0, 26.4, 28.7, 70.7, 175.6, 182.2, 48.7, 18.8, 6.0, 2.3];
+            const evaporation = [2.0, 4.9, 7.0, 23.2, 25.6, 76.7, 135.6, 162.2, 32.6, 20.0, 6.4, 3.3];
+
+            const option = {
+                backgroundColor: colors.background,
+                tooltip: {
+                    trigger: 'axis',
+                    backgroundColor: currentTheme === 'light' ? 'rgba(255,255,255,0.9)' : 'rgba(0,0,0,0.8)',
+                    borderColor: colors.primary,
+                    textStyle: { color: currentTheme === 'light' ? '#333' : '#fff' },
+                    formatter: function(params) {
+                        let result = params[0].name + '<br/>';
+                        params.forEach(param => {
+                            result += `<span style="color:${param.color}">${param.seriesName}</span>: ${param.value}${param.seriesName.includes('气温') ? '°C' : 'ml'}<br/>`;
+                        });
+                        return result;
+                    }
+                },
+                legend: {
+                    data: ['降水量', '蒸发量', '平均气温'],
+                    textStyle: { color: colors.text },
+                    top: 20
+                },
+                grid: {
+                    left: '3%',
+                    right: '4%',
+                    bottom: '3%',
+                    containLabel: true
+                },
+                xAxis: {
+                    type: 'category',
+                    data: months,
+                    axisLine: { lineStyle: { color: colors.text } },
+                    axisLabel: { color: colors.text }
+                },
+                yAxis: [
+                    {
+                        type: 'value',
+                        name: '水量 (ml)',
+                        nameTextStyle: { color: colors.text },
+                        axisLine: { lineStyle: { color: colors.text } },
+                        axisLabel: { color: colors.text },
+                        splitLine: { lineStyle: { color: colors.grid } }
+                    },
+                    {
+                        type: 'value',
+                        name: '气温(°C)',
+                        nameTextStyle: { color: colors.accent },
+                        axisLine: { lineStyle: { color: colors.accent } },
+                        axisLabel: { color: colors.accent }
+                    }
+                ],
+                series: [
+                    {
+                        name: '蒸发量',
+                        type: 'bar',
+                        data: evaporation,
+                        itemStyle: {
+                            color: 'orange',
+                            shadowColor: 'orange',
+                            shadowBlur: 10
+                        }
+                    },
+                    {
+                        name: '降水量',
+                        type: 'bar',
+                        data: precipitation,
+                        itemStyle: {
+                            color: 'green',
+                            shadowColor: 'green',
+                            shadowBlur: 10
+                        }
+                    },
+                    {
+                        name: '平均气温',
+                        type: 'line',
+                        yAxisIndex: 1,
+                        data: temperature,
+                        smooth: true,
+                        lineStyle: { 
+                            color: colors.accent,
+                            width: 3,
+                            shadowColor: colors.accent,
+                            shadowBlur: 10
+                        },
+                        itemStyle: { color: colors.accent },
+                        symbol: 'circle',
+                        symbolSize: 8
+                    }
+                ],
+                animationDuration: 2000
+            };
+
+            chart.setOption(option);
+        }
+
+        // 保存图表功能
+        function saveChart(chartId, chartName) {
+            const chart = charts[chartId.replace('Chart', '')];
+            
+            if (chart) {
+                // 获取主题对应的背景色
+                const themeBackgrounds = {
+                    'dark': '#1a1a2e',
+                    'light': '#f0f0f0',
+                    'darkness': '#1a0000',
+                    'kindness': '#ffeaa7'
+                };
+                
+                // 获取图表的base64图片数据
+                const url = chart.getDataURL({
+                    type: 'png',
+                    pixelRatio: 2,
+                    backgroundColor: themeBackgrounds[currentTheme]
+                });
+                
+                // 创建下载链接
+                const link = document.createElement('a');
+                link.href = url;
+                link.download = `${chartName}_${currentTheme}_${new Date().toISOString().slice(0, 10)}.png`;
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+                
+                // 显示保存成功提示
+                showSaveNotification(chartName);
+            }
+        }
+
+        // 显示保存成功通知
+        function showSaveNotification(chartName) {
+            // 移除现有通知
+            const existingNotification = document.querySelector('.notification');
+            if (existingNotification) {
+                existingNotification.remove();
+            }
+            
+            // 创建通知元素
+            const notification = document.createElement('div');
+            notification.className = 'notification';
+            notification.innerHTML = `✓ ${chartName} 已保存成功！`;
+            
+            // 添加到页面
+            document.body.appendChild(notification);
+            
+            // 3秒后移除通知
+            setTimeout(() => {
+                notification.style.animation = 'slideOut 0.3s ease';
+                setTimeout(() => {
+                    if (notification.parentNode) {
+                        notification.parentNode.removeChild(notification);
+                    }
+                }, 300);
+            }, 3000);
+        }
+
+        // 页面加载完成后初始化
+        document.addEventListener('DOMContentLoaded', function() {
+            createStars();
+            createClouds();
+            setTimeout(() => {
+                renderCurrentChart();
+            }, 500);
+        });
+
+        // 窗口大小改变时重新渲染图表
+        window.addEventListener('resize', () => {
+            if (charts[currentChart]) {
+                charts[currentChart].resize();
+            }
+        });
+    </script>
+</body>
+</html>
